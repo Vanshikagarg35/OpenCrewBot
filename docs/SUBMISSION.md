@@ -25,26 +25,18 @@ Submitted by: **Vanshika Garg**
 
 | Deliverable | Status |
 |---|---|
-| Working application | ✅ runs locally, `pnpm dev` |
+| Working application | ✅ runs locally (`pnpm dev`) and on the live URL |
 | Live URL | ✅ https://opencrewbot-vanshika.onrender.com (mock mode, Render free plan) |
-| Forked GitHub repo | ⬜ **I have to push it** |
+| Forked GitHub repo | ✅ https://github.com/Vanshikagarg35/OpenCrewBot |
 | README + technical documentation | ✅ README.md |
 | Architecture documentation | ✅ docs/ARCHITECTURE.md |
 | Feature audit (original vs new) | ✅ docs/FEATURE_AUDIT.md |
-| 5-10 min screen recorded demo | ⬜ **I have to record it** |
-| Test results and evidence | ✅ docs/TEST_RESULTS.md (25/25), evidence folder to be filled after running with a real key |
+| 5-10 min screen recorded demo | ✅ recorded in mock mode (agent text is placeholder), shared with the submission |
+| Test results and evidence | ✅ docs/TEST_RESULTS.md (25/25 checks). Demos were run in mock mode only, so docs/evidence has the list of planned reports, not real model output |
 | Live vs mocked list | ✅ in README |
 | Cost / dependency breakdown | ✅ in README |
 | Known limitations | ✅ in README |
 | MIT licence retained + attribution | ✅ LICENSE untouched, original README kept |
-
-## Before submitting - my own todo
-
-1. Put a real `NEBIUS_API_KEY` (or `OPENAI_API_KEY`) in `.env`, otherwise agent text is placeholder
-2. Optional for more real output: `TAVILY_API_KEY` (web search), `GITHUB_TOKEN` (create issue), `SLACK_WEBHOOK_URL` (slack post)
-3. Run all 7 demos with the key and save each report into `docs/evidence/`
-4. Record the demo video
-5. Push to my fork
 
 ## Automatic disqualification list (section 11) - how this submission stands
 
