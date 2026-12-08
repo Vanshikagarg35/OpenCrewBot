@@ -2,6 +2,8 @@
 
 **Submitted by: Vanshika Garg** ([@Vanshikagarg35](https://github.com/Vanshikagarg35))
 
+**Live demo:** https://opencrewbot-vanshika.onrender.com (Render free plan, mock mode - no API keys so agent text is placeholder, everything else works. First load can take about a minute)
+
 This is my fork of [Studio1-OSS/OpenCrewBot](https://github.com/Studio1-OSS/OpenCrewBot) (MIT licence). I extended it from a "team of chat bots" app into a small **AI workforce**: you give one instruction, a Chief of Staff plans it into tasks, agents run them (parallel where possible), external actions wait for approval, and you get one final report.
 
 Original README is kept at [docs/ORIGINAL_README.md](docs/ORIGINAL_README.md). Original licence + attribution is kept in [LICENSE](LICENSE).
@@ -109,8 +111,8 @@ All new code uses only packages that were already in the original project (Next.
 - Dashboard uses polling every 2 sec, not SSE
 - Gmail is mock, I didn't get time to do OAuth
 - Cost numbers are estimates
-- No login (same as original - only works on localhost)
-- Didn't deploy, local only
+- No login (same as original). The live demo runs in mock mode without any keys, so nothing real gets sent from it
+- Live demo is on Render free plan, it sleeps when idle and data resets on restart
 - `pnpm build` needs internet because the original project loads the Geist font from Google Fonts at build time. `pnpm dev` works offline
 
 More details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/FEATURE_AUDIT.md](docs/FEATURE_AUDIT.md) and [docs/SUBMISSION.md](docs/SUBMISSION.md).

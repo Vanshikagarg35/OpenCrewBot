@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // render free plan has 512mb ram, build got stuck at "collecting page data" with 31 workers
+  experimental: { cpus: 1 },
   partialPrefetching: true,
   // Keep the dev badge clear of the sidebar's bottom bar.
   devIndicators: { position: "bottom-right" },
