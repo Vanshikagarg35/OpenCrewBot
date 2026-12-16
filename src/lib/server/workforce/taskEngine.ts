@@ -11,16 +11,16 @@ import { join } from "node:path";
 import type { Bot, ChatMessage, WfRun, WfTask } from "@/lib/shared/types";
 import { db, getBot, getRoom, listBots, saveMessage } from "../db";
 import { publish } from "../bus";
-import { DATA_DIR, isMock } from "../config";
+import { DATA_DIR, isMock, groqOnly } from "../config";
 import { runTurn, stopConversation } from "../runtime";
 import { makePlan, findAgent } from "./chiefOfStaff";
 import { pickSkills } from "./skills";
 import { readScope, addMemory } from "./sharedMemory";
 import { runReadAction, isExternal, previewAction, executeExternal } from "./integrations";
 import { audit, createApproval, getApproval, needsApproval } from "./approvals";
-import { modelForKind, fallbackModel, estimateCost } from "./llm";
+import { modelForKind, fallbackModel, estimateCost, chat } from "./llm";
 
-const MAX_PARALLEL = Number(process.env.OPENCREWBOT_MAX_PARALLEL_TASKS || 3);
+const MAX_PARALLEL = Number(process.env.OPENCREWBOT_MAX_PARALLEL_TASKS || (groqOnly() ? 2 : 3)); // groq free plan: 2 at a time
 const TASK_TIMEOUT_MS = Number(process.env.OPENCREWBOT_TASK_TIMEOUT_MINUTES || 5) * 60 * 1000;
 const MAX_TASKS_PER_RUN = 20;
 const MAX_DELEGATION_DEPTH = 2;
@@ -313,6 +313,35 @@ async function runTask(run: WfRun, task: WfTask, byId: any) {
         else if (process.env.TASK_MODEL_ROUTING == "1") model = modelForKind(skills[0]?.kind || "research");
       }
       await updateTask(task.id, { attempts, model: model || (isMock() ? "mock" : bot.model) });
+      if (groqOnly()) {
+        // groq free plan has a small token limit per minute, so tasks use a plain llm call
+        // (no tool schemas in the request). read data (csv / github) is already in the prompt above.
+        try {
+          const kind = skills[0]?.kind || "research";
+          const res = await withTimeout(
+            chat([{ role: "system", content: `You are ${bot.name}, ${bot.title}. ${(bot.instructions || "").slice(0, 1500)}` },
+                  { role: "user", content: prompt.slice(0, 14000) }], attempts > 1 ? "summary" : kind),
+            TASK_TIMEOUT_MS,
+          );
+          const text = (res?.text || "").trim();
+          if (!text) throw new Error("empty output");
+          const m: ChatMessage = { id: randomUUID(), conversationId: conv as any, role: "bot", botId: bot.id, createdAt: now(), status: "done",
+            parts: [{ kind: "text", text }], model: res?.model, usage: { input: res?.tokensIn || 0, output: res?.tokensOut || 0, costUsd: 0 } };
+          await saveMessage(m);
+          publish({ type: "message", message: m });
+          await updateTask(task.id, { status: "done", output: text, finishedAt: now(), error: null, model: res?.model,
+            tokensIn: res?.tokensIn || 0, tokensOut: res?.tokensOut || 0, cost: 0 });
+          await audit(bot.name, "task_done", { task: task.id, attempts });
+          await handleCollaboration(run, task, bot, text);
+          return;
+        } catch (e: any) {
+          lastErr = e.message || String(e);
+          await audit(bot.name, "task_retry", { task: task.id, attempt: attempts, error: lastErr.slice(0, 200) });
+          // rate limit (429) needs a real wait on the free plan
+          await new Promise((r) => setTimeout(r, (/429|rate/i.test(lastErr) ? 20000 : 3000) * attempts));
+          continue;
+        }
+      }
       try {
         const reply = await withTimeout(runTurn({ bot, conversationId: conv, content: prompt, modelOverride: model }), TASK_TIMEOUT_MS);
         if (!reply) throw new Error("turn was stopped");

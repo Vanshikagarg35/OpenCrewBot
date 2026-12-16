@@ -103,6 +103,15 @@ function resolveModel(model: string): any {
       apiKey: "ollama",
     };
   }
+  // groq (free): any model name goes to the groq model, the agent's own model id is a nebius one
+  if (model.startsWith("groq:") || (!process.env.NEBIUS_API_KEY && !process.env.OPENAI_API_KEY && process.env.GROQ_API_KEY)) {
+    return {
+      providerId: "groq",
+      modelId: model.startsWith("groq:") ? model.slice(5) : process.env.GROQ_MODEL || "openai/gpt-oss-120b",
+      url: "https://api.groq.com/openai/v1",
+      apiKey: process.env.GROQ_API_KEY,
+    };
+  }
   // if no nebius key but openai key is there use openai default (so app still works)
   if (!process.env.NEBIUS_API_KEY && process.env.OPENAI_API_KEY) {
     return `openai/${process.env.OPENAI_DEFAULT_MODEL || "gpt-4o-mini"}`;

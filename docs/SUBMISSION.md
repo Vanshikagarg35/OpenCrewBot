@@ -26,7 +26,7 @@ Submitted by: **Vanshika Garg**
 | Deliverable | Status |
 |---|---|
 | Working application | ✅ runs locally (`pnpm dev`) and on the live URL |
-| Live URL | ✅ https://opencrewbot-vanshika.onrender.com (mock mode, Render free plan) |
+| Live URL | ✅ https://opencrewbot-vanshika.onrender.com (live mode on Groq free tier, Render free plan) |
 | Forked GitHub repo | ✅ https://github.com/Vanshikagarg35/OpenCrewBot |
 | README + technical documentation | ✅ README.md |
 | Architecture documentation | ✅ docs/ARCHITECTURE.md |

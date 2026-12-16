@@ -2,7 +2,7 @@
 // The bots themselves still use mastra in runtime.ts, this is just for my own calls.
 // All providers here are openai compatible so i am using fetch directly.
 
-import { isMock } from "../config";
+import { isMock, groqOnly } from "../config";
 
 type Msg = { role: "system" | "user" | "assistant"; content: string };
 
@@ -21,6 +21,9 @@ export function getProviders(): Provider[] {
   if (process.env.OPENAI_API_KEY) {
     list.push({ name: "openai", baseUrl: process.env.OPENAI_BASE_URL || "https://api.openai.com/v1", apiKey: process.env.OPENAI_API_KEY, local: false });
   }
+  if (process.env.GROQ_API_KEY) {
+    list.push({ name: "groq", baseUrl: "https://api.groq.com/openai/v1", apiKey: process.env.GROQ_API_KEY, local: false });
+  }
   if (process.env.OLLAMA_BASE_URL) {
     // ollama doesnt need key but the header is required by some versions
     list.push({ name: "ollama", baseUrl: process.env.OLLAMA_BASE_URL, apiKey: "ollama", local: true });
@@ -32,6 +35,7 @@ export function getProviders(): Provider[] {
 export function splitModel(model: string): { provider: string; id: string } {
   if (model.startsWith("openai:")) return { provider: "openai", id: model.slice(7) };
   if (model.startsWith("ollama:")) return { provider: "ollama", id: model.slice(7) };
+  if (model.startsWith("groq:")) return { provider: "groq", id: model.slice(5) };
   return { provider: "nebius", id: model };
 }
 
@@ -48,10 +52,12 @@ const DEFAULT_ROUTES: any = {
 export function modelForKind(kind: string): string {
   const envKey = "MODEL_FOR_" + kind.toUpperCase();
   if (process.env[envKey]) return process.env[envKey] as string;
+  if (groqOnly()) return "groq:" + (process.env.GROQ_MODEL || "openai/gpt-oss-120b");
   return DEFAULT_ROUTES[kind] || DEFAULT_ROUTES.planning;
 }
 
 export function fallbackModel(): string {
+  if (!process.env.FALLBACK_MODEL && groqOnly()) return "groq:" + (process.env.GROQ_FALLBACK_MODEL || "openai/gpt-oss-20b");
   return process.env.FALLBACK_MODEL || "Qwen/Qwen3-30B-A3B-Instruct-2507";
 }
 
@@ -67,7 +73,7 @@ const PRICES: any = {
 };
 
 export function estimateCost(model: string, inTok: number, outTok: number): number {
-  if (model.startsWith("ollama:") || model == "mock") return 0; // local = free
+  if (model.startsWith("ollama:") || model.startsWith("groq:") || model == "mock") return 0; // local / groq free plan = free
   const p = PRICES[model];
   if (!p) return 0;
   return (inTok * p[0] + outTok * p[1]) / 1000000;

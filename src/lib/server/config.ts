@@ -24,13 +24,17 @@ export const keys = {
   jev: () => Boolean(process.env.TYPESAFE_API_KEY),
   browserbase: () => Boolean(process.env.BROWSERBASE_API_KEY),
   composio: () => Boolean(process.env.COMPOSIO_API_KEY),
+  groq: () => Boolean(process.env.GROQ_API_KEY),
 };
+
+/** groq only setup (free): no nebius / openai key, but a groq key. agents then use groq models */
+export const groqOnly = () => keys.groq() && !keys.nebius() && !process.env.OPENAI_API_KEY;
 
 /** Without a Nebius key, bots run on a scripted local model so the UI still works. */
 // changed: now openai or ollama also counts as real model. OPENCREWBOT_MOCK_MODE=1 forces mock
 export const isMock = () => {
   if (process.env.OPENCREWBOT_MOCK_MODE == "1") return true;
-  return !keys.nebius() && !process.env.OPENAI_API_KEY && !process.env.OLLAMA_BASE_URL;
+  return !keys.nebius() && !process.env.OPENAI_API_KEY && !process.env.OLLAMA_BASE_URL && !keys.groq();
 };
 
 export function appStatus(): AppStatus {

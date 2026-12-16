@@ -2,7 +2,7 @@
 
 **Submitted by: Vanshika Garg** ([@Vanshikagarg35](https://github.com/Vanshikagarg35))
 
-**Live demo:** https://opencrewbot-vanshika.onrender.com (Render free plan, mock mode - no API keys so agent text is placeholder, everything else works. First load can take about a minute)
+**Live demo:** https://opencrewbot-vanshika.onrender.com/workforce (Render free plan, **live mode**: agents run on Groq (free tier, `openai/gpt-oss-120b`, fallback `openai/gpt-oss-20b`). First load can take about a minute)
 
 This is my fork of [Studio1-OSS/OpenCrewBot](https://github.com/Studio1-OSS/OpenCrewBot) (MIT licence). I extended it from a "team of chat bots" app into a small **AI workforce**: you give one instruction, a Chief of Staff plans it into tasks, agents run them (parallel where possible), external actions wait for approval, and you get one final report.
 
@@ -39,6 +39,9 @@ pnpm dev
 
 Open http://localhost:3000 → click **⚡ Workforce** in bottom left of sidebar (or go to http://localhost:3000/workforce).
 
+**Free live mode:** add only `GROQ_API_KEY` (free at console.groq.com). Planning, tasks and the final report then use Groq models.
+Because the Groq free plan allows about 8K tokens per minute, workforce tasks use a plain LLM call (tool data like CSV / GitHub is already put in the prompt), at most 2 tasks run at the same time, and a rate-limit error waits and retries.
+
 **No keys = mock mode.** Everything works (planning, tasks, approvals, memory, scheduler) but agent text is placeholder. Real data parts (CSV analysis, GitHub repo info) are still real even in mock mode. To get real agents add any one of `NEBIUS_API_KEY`, `OPENAI_API_KEY` or `OLLAMA_BASE_URL` in `.env` and restart.
 
 ## How to use
@@ -68,7 +71,7 @@ The sample CSV is made up data I generated (240 rows), it is not MeetUniversity'
 
 | Feature | Live / Mock |
 |---|---|
-| Agent replies | LIVE with model key, MOCK without (labelled `[MOCK OUTPUT]`) |
+| Agent replies | LIVE with a model key (live demo uses Groq free tier), MOCK without (labelled `[MOCK OUTPUT]`) |
 | Chief of Staff planning | LLM with key, rule based without (shown in plan note) |
 | Agent factory | LLM with key, regex parser without |
 | CSV analysis | LIVE always (real calculation) |
@@ -111,7 +114,8 @@ All new code uses only packages that were already in the original project (Next.
 - Dashboard uses polling every 2 sec, not SSE
 - Gmail is mock, I didn't get time to do OAuth
 - Cost numbers are estimates
-- No login (same as original). The live demo runs in mock mode without any keys, so nothing real gets sent from it
+- No login (same as original). The live demo has only a Groq key (no GitHub token, Slack webhook or Gmail), so no real external action can be sent from it
+- Groq free plan limits (about 8K tokens per minute, 100 requests per day per model), so a big run can be slow or stop for the day
 - Live demo is on Render free plan, it sleeps when idle and data resets on restart
 - `pnpm build` needs internet because the original project loads the Geist font from Google Fonts at build time. `pnpm dev` works offline
 
