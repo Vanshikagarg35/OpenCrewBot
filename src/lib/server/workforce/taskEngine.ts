@@ -214,13 +214,13 @@ export async function executeRun(runId: string) {
         if (t.status != "pending") continue;
         const bad = t.dependsOn.find((d) => ["failed", "rejected", "cancelled", "skipped"].includes(byId[d]?.status));
         // consolidation still runs with what we have (partial result better than nothing)
-        if (bad && !t.title.toLowerCase().startsWith("consolidate")) {
+        if (bad && !t.title.toLowerCase().includes("consolidat")) {
           await updateTask(t.id, { status: "skipped", error: "dependency " + bad + " did not finish" });
           t.status = "skipped";
         }
       }
 
-      const ready = tasks.filter((t) => t.status == "pending" && t.dependsOn.every((d) => ["done", "failed", "rejected", "cancelled", "skipped"].includes(byId[d]?.status) && (byId[d]?.status == "done" || t.title.toLowerCase().startsWith("consolidate"))));
+      const ready = tasks.filter((t) => t.status == "pending" && t.dependsOn.every((d) => ["done", "failed", "rejected", "cancelled", "skipped"].includes(byId[d]?.status) && (byId[d]?.status == "done" || t.title.toLowerCase().includes("consolidat"))));
       if (ready.length == 0) {
         const stillGoing = tasks.some((t) => t.status == "running" || t.status == "waiting_approval" || t.status == "pending");
         if (!stillGoing) break;
@@ -449,7 +449,7 @@ const KINDS: any = {
 };
 
 function isFinalTask(t: { title: string }) {
-  return t.title.toLowerCase().startsWith("consolidate");
+  return t.title.toLowerCase().includes("consolidat");
 }
 
 async function handleCollaboration(run: WfRun, task: WfTask, bot: Bot, text: string) {
@@ -544,7 +544,8 @@ async function finishRun(runId: string) {
   const run = await getRun(runId);
   if (!run || run.status == "cancelled") return;
   const tasks = run.tasks || [];
-  const final = [...tasks].reverse().find((t) => t.title.toLowerCase().startsWith("consolidate"));
+  // llm planner may name it "Create consolidated ..." - else the last task is the final one
+  const final = [...tasks].reverse().find((t) => t.title.toLowerCase().includes("consolidat")) || tasks[tasks.length - 1];
   const failed = tasks.filter((t) => ["failed", "skipped"].includes(t.status)).length;
   const status = failed == 0 ? "done" : final?.status == "done" ? "partial" : "failed";
 
@@ -614,7 +615,7 @@ export async function addInstruction(runId: string, text: string) {
     ids.push(id);
     await insertTask(runId, { ...t, id, dependsOn: t.dependsOn.map((d) => runId + "-" + d + "u") });
   }
-  const final = [...tasks].reverse().find((t) => t.title.toLowerCase().startsWith("consolidate"));
+  const final = [...tasks].reverse().find((t) => t.title.toLowerCase().includes("consolidat"));
   if (final) {
     await updateTask(final.id, { status: "pending", attempts: 0, output: null, dependsOn: [...final.dependsOn, ...ids] });
   }

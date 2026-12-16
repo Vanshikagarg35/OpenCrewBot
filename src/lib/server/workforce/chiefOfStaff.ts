@@ -121,7 +121,7 @@ Allowed action types (optional): analyze_csv {file}, github_inspect {repo}, gith
 Rules:
 - tasks that dont depend on each other must have empty dependsOn so they run in parallel
 - use the agent whose role fits best
-- ${addFinal ? "last task must be consolidation by the chief, depending on all other tasks" : "do not add a consolidation task"}
+- ${addFinal ? "last task must be consolidation by the chief, depending on all other tasks, and its title must start with \"Consolidate\"" : "do not add a consolidation task"}
 - task keys must start from t${startAt}
 Reply ONLY json: {"note": "...", "tasks":[{"key":"t${startAt}","title":"","description":"","agent":"handle","dependsOn":[],"action":null}]}`;
   try {
