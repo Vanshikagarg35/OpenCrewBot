@@ -57,7 +57,7 @@ export function modelForKind(kind: string): string {
 }
 
 export function fallbackModel(): string {
-  if (!process.env.FALLBACK_MODEL && groqOnly()) return "groq:" + (process.env.GROQ_FALLBACK_MODEL || "openai/gpt-oss-20b");
+  if (!process.env.FALLBACK_MODEL && groqOnly()) return "groq:" + (process.env.GROQ_FALLBACK_MODEL || "qwen/qwen3.8-27b");
   return process.env.FALLBACK_MODEL || "Qwen/Qwen3-30B-A3B-Instruct-2507";
 }
 

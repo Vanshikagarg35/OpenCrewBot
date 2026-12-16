@@ -13,7 +13,7 @@ import { db, getBot, getRoom, listBots, saveMessage } from "../db";
 import { publish } from "../bus";
 import { DATA_DIR, isMock, groqOnly } from "../config";
 import { runTurn, stopConversation } from "../runtime";
-import { makePlan, findAgent } from "./chiefOfStaff";
+import { makePlan, findAgent, COMPANY } from "./chiefOfStaff";
 import { pickSkills } from "./skills";
 import { readScope, addMemory } from "./sharedMemory";
 import { runReadAction, isExternal, previewAction, executeExternal } from "./integrations";
@@ -319,7 +319,7 @@ async function runTask(run: WfRun, task: WfTask, byId: any) {
         try {
           const kind = skills[0]?.kind || "research";
           const res = await withTimeout(
-            chat([{ role: "system", content: `You are ${bot.name}, ${bot.title}. ${(bot.instructions || "").slice(0, 1500)}` },
+            chat([{ role: "system", content: `You are ${bot.name}, ${bot.title}. ${(bot.instructions || "").slice(0, 1500)}\n${COMPANY}\nYou cannot call tools or browse. Real data from tools (GitHub, CSV) is already given in the TOOL DATA section of the task: use it. Do not DELEGATE only to fetch data. Answer in plain text / markdown.` },
                   { role: "user", content: prompt.slice(0, 14000) }], attempts > 1 ? "summary" : kind),
             TASK_TIMEOUT_MS,
           );

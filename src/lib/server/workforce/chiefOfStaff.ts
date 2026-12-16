@@ -109,11 +109,15 @@ export function rulePlan(instruction: string, bots: Bot[], startAt = 1, addFinal
   return { tasks, note: "Rule-based plan (no LLM key or LLM plan failed)", usedLlm: false };
 }
 
+// business context for the demos (MeetUniversity), so the model does not guess what the company does
+export const COMPANY = "Company context: MeetUniversity is an Indian study-abroad guidance company (university shortlisting and applications abroad, counselling, test prep), with Aspirations (career discovery for school students) and school partnership programs.";
+
 // ---------- LLM planner ----------
 export async function makePlan(instruction: string, bots: Bot[], startAt = 1, addFinal = true): Promise<Plan> {
   const roster = bots.map((b) => `- @${b.handle}: ${b.name}, ${b.title}. ${b.description} skills: ${(b.skills || []).join(",")}`).join("\n");
   const skillNames = listSkills().map((s) => s.id).join(", ");
   const sys = `You are the Chief of Staff of an AI team. Break the user's instruction into 2-8 tasks.
+${COMPANY}
 Team:
 ${roster}
 Available skills: ${skillNames}
@@ -121,6 +125,10 @@ Allowed action types (optional): analyze_csv {file}, github_inspect {repo}, gith
 Rules:
 - tasks that dont depend on each other must have empty dependsOn so they run in parallel
 - use the agent whose role fits best
+- research on different sub-topics = separate tasks with empty dependsOn (parallel), then a compare/analysis task, then a verify task by the reviewer
+- if the instruction names a GitHub repo (owner/name): first task has action {"type":"github_inspect","params":{"repo":"owner/name"}}. if it asks for issues or improvements, add a task with action {"type":"github_issue","params":{"repo":"owner/name","title":"...","body":"(filled from previous task output)"}} before consolidation (it waits for human approval)
+- if it is about sales data, a spreadsheet or a funnel: first task has action {"type":"analyze_csv","params":{"file":"./samples/sales_sample.csv"}}
+- if it asks to send to slack or email, add a task with slack_post / gmail_send (waits for approval)
 - ${addFinal ? "last task must be consolidation by the chief, depending on all other tasks, and its title must start with \"Consolidate\"" : "do not add a consolidation task"}
 - task keys must start from t${startAt}
 Reply ONLY json: {"note": "...", "tasks":[{"key":"t${startAt}","title":"","description":"","agent":"handle","dependsOn":[],"action":null}]}`;

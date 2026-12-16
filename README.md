@@ -2,7 +2,7 @@
 
 **Submitted by: Vanshika Garg** ([@Vanshikagarg35](https://github.com/Vanshikagarg35))
 
-**Live demo:** https://opencrewbot-vanshika.onrender.com/workforce (Render free plan, **live mode**: agents run on Groq (free tier, `openai/gpt-oss-120b`, fallback `openai/gpt-oss-20b`). First load can take about a minute)
+**Live demo:** https://opencrewbot-vanshika.onrender.com/workforce (Render free plan, **live mode**: agents run on Groq (free tier, `openai/gpt-oss-120b`, fallback `qwen/qwen3.8-27b`). First load can take about a minute)
 
 This is my fork of [Studio1-OSS/OpenCrewBot](https://github.com/Studio1-OSS/OpenCrewBot) (MIT licence). I extended it from a "team of chat bots" app into a small **AI workforce**: you give one instruction, a Chief of Staff plans it into tasks, agents run them (parallel where possible), external actions wait for approval, and you get one final report.
 
