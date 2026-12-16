@@ -112,6 +112,24 @@ export function rulePlan(instruction: string, bots: Bot[], startAt = 1, addFinal
 // business context for the demos (MeetUniversity), so the model does not guess what the company does
 export const COMPANY = "Company context: MeetUniversity is an Indian study-abroad guidance company (university shortlisting and applications abroad, counselling, test prep), with Aspirations (career discovery for school students) and school partnership programs.";
 
+// the llm sometimes forgets the external step (github issue / slack / email) that the instruction asks for.
+// those steps are the ones that need human approval, so if the rule planner finds one the llm missed, add it before the final task.
+function addMissingExternal(instruction: string, bots: Bot[], tasks: PlannedTask[]) {
+  const external = ["github_issue", "slack_post", "gmail_send"];
+  const have = new Set(tasks.filter((t) => t.action).map((t) => t.action.type));
+  const missing = rulePlan(instruction, bots, 1, false).tasks.filter((t) => t.action && external.includes(t.action.type) && !have.has(t.action.type));
+  if (!missing.length) return;
+  const finalIdx = tasks.findIndex((t) => t.title.toLowerCase().includes("consolidat"));
+  const work = tasks.filter((_, i) => i != finalIdx).map((t) => t.key);
+  let n = Math.max(0, ...tasks.map((t) => Number(String(t.key).replace(/\D/g, "")) || 0)) + 1;
+  const added = missing.map((m) => ({ ...m, key: "t" + n++, dependsOn: work }));
+  if (finalIdx >= 0) {
+    tasks.splice(finalIdx, 0, ...added);
+    const fin = tasks[finalIdx + added.length];
+    fin.dependsOn = [...fin.dependsOn, ...added.map((x) => x.key)];
+  } else tasks.push(...added);
+}
+
 // ---------- LLM planner ----------
 export async function makePlan(instruction: string, bots: Bot[], startAt = 1, addFinal = true): Promise<Plan> {
   const roster = bots.map((b) => `- @${b.handle}: ${b.name}, ${b.title}. ${b.description} skills: ${(b.skills || []).join(",")}`).join("\n");
@@ -149,6 +167,7 @@ Reply ONLY json: {"note": "...", "tasks":[{"key":"t${startAt}","title":"","descr
         action: x.action && x.action.type ? x.action : null,
       };
     });
+    addMissingExternal(instruction, bots, tasks);
     return { tasks, note: String(j.note || "Plan made by LLM"), usedLlm: true };
   } catch (e) {
     console.log("[chief] llm plan failed, using rule plan", e);
