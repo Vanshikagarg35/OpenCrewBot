@@ -48,10 +48,14 @@ function Md({ text }: { text: string }) {
 export default function WorkforcePage() {
   const [tab, setTab] = useState("Runs");
   const [mock, setMock] = useState(false);
+  const [groq, setGroq] = useState<{ model: string; fallback: string } | null>(null);
   const [pendingCount, setPendingCount] = useState(0);
 
   useEffect(() => {
-    get("integrations").then((j) => setMock(j.mock));
+    get("integrations").then((j) => {
+      setMock(j.mock);
+      setGroq(j.groq || null);
+    });
     const t = setInterval(() => {
       get("approvals").then((j) => setPendingCount((j.approvals || []).filter((a: any) => a.status == "pending").length));
     }, 3000);
@@ -76,7 +80,7 @@ export default function WorkforcePage() {
         </div>
         {tab == "Runs" && <RunsTab />}
         {tab == "Approvals" && <ApprovalsTab />}
-        {tab == "Agents" && <AgentsTab />}
+        {tab == "Agents" && <AgentsTab groq={groq} />}
         {tab == "Memory" && <MemoryTab />}
         {tab == "Skills & Tools" && <SkillsTab />}
         {tab == "Workflows" && <WorkflowsTab />}
@@ -332,7 +336,7 @@ function ApprovalsTab() {
 }
 
 // ---------------- Agents (factory) ----------------
-function AgentsTab() {
+function AgentsTab({ groq }: { groq: { model: string; fallback: string } | null }) {
   const [text, setText] = useState("");
   const [draft, setDraft] = useState<any>(null);
   const [bots, setBots] = useState<any[]>([]);
@@ -386,7 +390,8 @@ function AgentsTab() {
           <div key={b.id} className="mb-2 rounded-lg bg-raised p-3 text-sm">
             <div className="font-medium">{b.emoji} {b.name} <span className="text-mute">@{b.handle} · {b.title}</span></div>
             <div className="text-xs text-mute">
-              permission: <b>{b.approval}</b> · model: {b.model}{b.fallbackModel ? " (fallback " + b.fallbackModel + ")" : ""}
+              permission: <b>{b.approval}</b> · model:{" "}
+              {groq ? <>Groq {groq.model} (fallback {groq.fallback})</> : <>{b.model}{b.fallbackModel ? " (fallback " + b.fallbackModel + ")" : ""}</>}
             </div>
             <div className="text-xs text-mute">skills: {(b.skills || []).join(", ") || "-"}{b.allowedActions?.length ? " · pre-approved: " + b.allowedActions.join(", ") : ""}</div>
           </div>

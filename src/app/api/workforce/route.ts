@@ -11,7 +11,7 @@ import { listWorkflows, createWorkflow, setPaused, runWorkflowNow, deleteWorkflo
 import { integrationStatus } from "@/lib/server/workforce/integrations";
 import { generateAgent } from "@/lib/server/workforce/agentFactory";
 import { getProviders, modelForKind, fallbackModel } from "@/lib/server/workforce/llm";
-import { isMock } from "@/lib/server/config";
+import { isMock, groqOnly } from "@/lib/server/config";
 import { listBots } from "@/lib/server/db";
 import { mcpServerNames } from "@/lib/server/connectors";
 import { publish } from "@/lib/server/bus";
@@ -46,7 +46,9 @@ export async function GET(request: Request) {
       case "workflows":
         return { workflows: await listWorkflows() };
       case "integrations":
-        return { integrations: integrationStatus(), mock: isMock() };
+        // groq: every agent really runs on the groq model, so the ui shows that instead of the configured nebius id
+        return { integrations: integrationStatus(), mock: isMock(),
+          groq: groqOnly() ? { model: modelForKind("research").replace("groq:", ""), fallback: fallbackModel().replace("groq:", "") } : null };
       case "models":
         return {
           mock: isMock(),
